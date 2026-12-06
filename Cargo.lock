@@ -43,9 +43,9 @@ checksum = "8c3c1a368f70d6cf7302d78f8f7093da241fb8e8807c05cc9e51a125895a6d5b"
 
 [[package]]
 name = "biscuit-auth"
-version = "7.0.0-alpha.4"
+version = "7.0.0-rc.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2c3bf746be6281ff67063f156d431e4e4285e997f1c482adc06ee48dbba66ad1"
+checksum = "4305e1f5d3f5cc7087c63cc031d089d9fe561b3beb24a9214aeb800214149adb"
 dependencies = [
  "base64",
  "biscuit-parser",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "biscuit-wasm"
-version = "0.6.0"
+version = "0.7.0-rc.1"
 dependencies = [
  "biscuit-auth",
  "console_error_panic_hook",
