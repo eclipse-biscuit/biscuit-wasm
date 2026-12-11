@@ -97,22 +97,9 @@ impl Visitor<'_> for PublicKeyVisitor {
     where
         E: serde::de::Error,
     {
-        match s.strip_prefix("ed25519/") {
-            Some(s) => match biscuit::PublicKey::from_bytes_hex(s, Algorithm::Ed25519) {
-                Ok(pk) => Ok(PublicKey(pk)),
-                Err(e) => Err(E::custom(format!("could not parse public key: {}", e))),
-            },
-            None => match s.strip_prefix("secp256r1/") {
-                Some(s) => match biscuit::PublicKey::from_bytes_hex(s, Algorithm::Secp256r1) {
-                    Ok(pk) => Ok(PublicKey(pk)),
-                    Err(e) => Err(E::custom(format!("could not parse public key: {}", e))),
-                },
-                None => Err(E::custom(
-                    "expected a public key of the format `ed25519/<hex>` or `secp256r1/<hex>`"
-                        .to_string(),
-                )),
-            },
-        }
+        s.parse::<biscuit::PublicKey>()
+            .map(PublicKey)
+            .map_err(|e| E::custom(format!("could not parse public key: {}", e)))
     }
 }
 
@@ -188,6 +175,7 @@ pub enum SignatureAlgorithm {
     #[default]
     Ed25519,
     Secp256r1,
+    Secp384r1,
 }
 
 impl From<SignatureAlgorithm> for Algorithm {
@@ -195,6 +183,7 @@ impl From<SignatureAlgorithm> for Algorithm {
         match algorithm {
             SignatureAlgorithm::Ed25519 => Algorithm::Ed25519,
             SignatureAlgorithm::Secp256r1 => Algorithm::Secp256r1,
+            SignatureAlgorithm::Secp384r1 => Algorithm::Secp384r1,
         }
     }
 }
