@@ -1,6 +1,6 @@
 [package]
 name = "biscuit-wasm"
-version = "0.7.0-rc.1"
+version = "0.7.0"
 edition = "2021"
 repository = "https://github.com/biscuit-auth/biscuit-wasm"
 description = "WebAssembly wrapper for Biscuit authorization tokens"
@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 
-biscuit-auth = { version = "7.0.0-rc.1", features = ["wasm", "serde-types"] }
+biscuit-auth = { version = "7.0.0", features = ["wasm", "serde-types"] }
 console_error_panic_hook = "0.1.7"
 hex = "0.4.3"
 rand = "0.10"

@@ -71,6 +71,33 @@ test("ECDSA keypair generation", function (t) {
   t.end();
 });
 
+test("secp384r1 keys", function (t) {
+  let kp = new PrivateKey(SignatureAlgorithm.Secp384r1);
+  t.ok(
+    kp.getPublicKey().toString().startsWith("secp384r1/"),
+    "public key prefix"
+  );
+  t.ok(kp.toString().startsWith("secp384r1-private/"), "private key prefix");
+  t.equal(
+    PrivateKey.fromString(kp.toString()).getPublicKey().toString(),
+    kp.getPublicKey().toString(),
+    "private key parsing"
+  );
+
+  let token = biscuit`user("1234");`.build(kp);
+  let parsedToken = Biscuit.fromBase64(token.toBase64(), kp.getPublicKey());
+  let auth = authorizer`allow if user("1234")`.buildAuthenticated(parsedToken);
+  t.equal(auth.authorize(), 0, "authorization suceeded");
+
+  let pubkey = kp.getPublicKey();
+  t.equal(
+    check`check if true trusting ${pubkey}`.toString(),
+    `check if true trusting ${pubkey.toString()}`,
+    "public key scope parameter"
+  );
+  t.end();
+});
+
 test("biscuit builder", function (t) {
   let userId = "1234";
 

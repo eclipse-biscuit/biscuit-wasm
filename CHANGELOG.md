@@ -2,6 +2,7 @@
 
 - Bump biscuit-auth to `7.0.0`
 - Add support for `max_steps` runtime limitation
+- Add support for secp384r1 keys (`SignatureAlgorithm.Secp384r1`)
 - BREAKING remove `KeyPair` and use `PrivateKey` directly instead
 - BREAKING errors thrown from JS use the new biscuit-auth JSON encoding: variant names are
   `snake_case`, enums with data are adjacently tagged (`{ type: "failed_logic", value: { ... } }`)
