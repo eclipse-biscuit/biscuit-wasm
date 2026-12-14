@@ -1,3 +1,7 @@
+# `0.7.1`
+
+- Fix incomplete support for third party blocks
+
 # `0.7.0`
 
 - Bump biscuit-auth to `7.0.0`
