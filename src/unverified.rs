@@ -88,7 +88,10 @@ impl UnverifiedBiscuit {
     ///
     /// The provider is called with the token's root key id (or `null`)
     #[wasm_bindgen(js_name = verifyWithProvider)]
-    pub fn verify_with_provider(&self, provider: &js_sys::Function) -> Result<Biscuit, JsValue> {
+    pub fn verify_with_provider(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "RootKeyProvider")] provider: &js_sys::Function,
+    ) -> Result<Biscuit, JsValue> {
         Ok(Biscuit(
             self.0
                 .clone()

@@ -3,6 +3,8 @@
 - Fix incomplete support for third party blocks
 - Add `UnverifiedBiscuit`, to attenuate and serialize a token without its root public key
 - Root key provider functions can return the same `PublicKey` several times, and a provider that throws or returns no valid key raises an `unknown_public_key` error instead of crashing
+- Fix TypeScript definitions for the express middleware: the `AuthorizerBuilder` type alias clashed with the `AuthorizerBuilder` class, and is renamed to `MakeAuthorizer`. Options with a default value are optional
+- Root key provider parameters are typed as `RootKeyProvider`
 
 # `0.7.0`
 
