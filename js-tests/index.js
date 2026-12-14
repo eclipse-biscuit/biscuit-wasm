@@ -531,6 +531,60 @@ test("unverified biscuit third-party blocks", function (t) {
   t.end();
 });
 
+test("root key provider", function (t) {
+  let root = new PrivateKey();
+  let rootPk = root.getPublicKey();
+  let token = biscuit`user("1234");`.build(root).toBase64();
+
+  Biscuit.fromBase64WithProvider(token, () => rootPk);
+  t.equal(
+    Biscuit.fromBase64WithProvider(token, () => rootPk).countBlocks(),
+    1,
+    "the provider can return the same key several times"
+  );
+  t.equal(
+    rootPk.toString(),
+    root.getPublicKey().toString(),
+    "the returned key is still usable"
+  );
+
+  let unknownKey = { type: "format", value: { type: "unknown_public_key" } };
+  let error = (f) => {
+    try {
+      f();
+    } catch (e) {
+      return e;
+    }
+  };
+  t.deepEqual(
+    error(() => Biscuit.fromBase64WithProvider(token, () => undefined)),
+    unknownKey,
+    "a provider returning no key is rejected"
+  );
+  t.deepEqual(
+    error(() =>
+      Biscuit.fromBase64WithProvider(token, () => {
+        throw new Error("unknown key");
+      })
+    ),
+    unknownKey,
+    "a throwing provider is rejected"
+  );
+  t.deepEqual(
+    error(() => Biscuit.fromBase64WithProvider(token, () => rootPk.toString())),
+    unknownKey,
+    "a provider returning a string is rejected"
+  );
+  t.deepEqual(
+    error(() =>
+      UnverifiedBiscuit.fromBase64(token).verifyWithProvider(() => "not a key")
+    ),
+    { type: "unknown_public_key" },
+    "verifyWithProvider rejects an invalid key"
+  );
+  t.end();
+});
+
 test("deserialization limits", function (t) {
   let root = new PrivateKey();
   let token = biscuit`user("1234"); right("read"); right("write");`

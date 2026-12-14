@@ -8,7 +8,7 @@
 #![allow(clippy::inherent_to_string, clippy::should_implement_trait)]
 
 use biscuit_auth as biscuit;
-use wasm_bindgen::{convert::TryFromJsValue, prelude::*};
+use wasm_bindgen::{prelude::*, JsCast};
 
 mod authorizer;
 mod builder;
@@ -410,9 +410,18 @@ impl biscuit::RootKeyProvider for KeyProvider<'_> {
             Some(v) => JsValue::from(v),
             None => JsValue::NULL,
         };
-        let v = self.f.call1(&JsValue::NULL, &v).unwrap();
-        let pubkey = PublicKey::try_from_js_value(v).unwrap();
-        Ok(pubkey.0)
+        let key = self
+            .f
+            .call1(&JsValue::NULL, &v)
+            .map_err(|_| biscuit::error::Format::UnknownPublicKey)?;
+        // serialize/reparse the value to avoid consuming it
+        js_sys::Reflect::get(&key, &JsValue::from_str("toString"))
+            .ok()
+            .and_then(|f| f.dyn_into::<js_sys::Function>().ok())
+            .and_then(|f| f.call0(&key).ok())
+            .and_then(|s| s.as_string())
+            .and_then(|s| s.parse().ok())
+            .ok_or(biscuit::error::Format::UnknownPublicKey)
     }
 }
 
