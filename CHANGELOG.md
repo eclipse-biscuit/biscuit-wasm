@@ -2,6 +2,7 @@
 
 - Fix incomplete support for third party blocks
 - Add `UnverifiedBiscuit`, to attenuate and serialize a token without its root public key
+- Root key provider functions can return the same `PublicKey` several times, and a provider that throws or returns no valid key raises an `unknown_public_key` error instead of crashing
 
 # `0.7.0`
 
