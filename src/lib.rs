@@ -225,6 +225,30 @@ impl Biscuit {
             .map_err(|e| serde_wasm_bindgen::to_value(&e).unwrap())
     }
 
+    /// Returns the external public key of a block, if it is a third party block
+    #[wasm_bindgen(js_name = getBlockExternalKey)]
+    pub fn block_external_key(&self, index: usize) -> Result<Option<PublicKey>, JsValue> {
+        Ok(self
+            .0
+            .block_external_key(index)
+            .map_err(|e| serde_wasm_bindgen::to_value(&e).unwrap())?
+            .map(PublicKey))
+    }
+
+    /// Returns the external public key of each block, in order, or `undefined` for
+    /// blocks that are not third party blocks
+    #[wasm_bindgen(
+        js_name = getExternalPublicKeys,
+        unchecked_return_type = "(PublicKey | undefined)[]"
+    )]
+    pub fn external_public_keys(&self) -> Box<[JsValue]> {
+        self.0
+            .external_public_keys()
+            .into_iter()
+            .map(|k| k.map(|k| PublicKey(k).into()).unwrap_or(JsValue::UNDEFINED))
+            .collect()
+    }
+
     /// Creates a third party request
     #[wasm_bindgen(js_name = getThirdPartyRequest)]
     pub fn third_party_request(&self) -> Result<ThirdPartyRequest, JsValue> {
@@ -256,7 +280,7 @@ impl Biscuit {
     }
 }
 
-/// Creates a block to attenuate a token
+/// Request sent to a third party service so that it can create a block for a token
 #[wasm_bindgen]
 pub struct ThirdPartyRequest(biscuit::ThirdPartyRequest);
 
@@ -272,8 +296,6 @@ impl ThirdPartyRequest {
     }
 
     /// Deserializes a third party request from URL safe base 64 data
-    ///
-    /// This will check the signature using the root key
     #[wasm_bindgen(js_name = fromBase64)]
     pub fn from_base64(data: &str) -> Result<ThirdPartyRequest, JsValue> {
         Ok(ThirdPartyRequest(
@@ -304,12 +326,13 @@ impl ThirdPartyRequest {
     /// third party service's private key
     #[wasm_bindgen(js_name = createBlock)]
     pub fn create_block(
-        self,
+        &self,
         private_key: &PrivateKey,
         block_builder: &BlockBuilder,
     ) -> Result<ThirdPartyBlock, JsValue> {
         Ok(ThirdPartyBlock(
             self.0
+                .clone()
                 .create_block(
                     &private_key.0,
                     block_builder.0.clone().expect("empty BlockBuilder"),
@@ -319,27 +342,26 @@ impl ThirdPartyRequest {
     }
 }
 
+/// Block signed by a third party service, to be appended to the token that created the request
 #[wasm_bindgen]
 pub struct ThirdPartyBlock(biscuit::ThirdPartyBlock);
 
 #[wasm_bindgen]
 impl ThirdPartyBlock {
-    /// Deserializes a third party request from raw data
+    /// Deserializes a third party block from raw data
     #[wasm_bindgen(js_name = fromBytes)]
-    pub fn from_bytes(data: &[u8]) -> Result<ThirdPartyRequest, JsValue> {
-        Ok(ThirdPartyRequest(
-            biscuit::ThirdPartyRequest::deserialize(data)
+    pub fn from_bytes(data: &[u8]) -> Result<ThirdPartyBlock, JsValue> {
+        Ok(ThirdPartyBlock(
+            biscuit::ThirdPartyBlock::deserialize(data)
                 .map_err(|e| serde_wasm_bindgen::to_value(&e).unwrap())?,
         ))
     }
 
-    /// Deserializes a third party request from URL safe base 64 data
-    ///
-    /// This will check the signature using the root key
+    /// Deserializes a third party block from URL safe base 64 data
     #[wasm_bindgen(js_name = fromBase64)]
-    pub fn from_base64(data: &str) -> Result<ThirdPartyRequest, JsValue> {
-        Ok(ThirdPartyRequest(
-            biscuit::ThirdPartyRequest::deserialize_base64(data)
+    pub fn from_base64(data: &str) -> Result<ThirdPartyBlock, JsValue> {
+        Ok(ThirdPartyBlock(
+            biscuit::ThirdPartyBlock::deserialize_base64(data)
                 .map_err(|e| serde_wasm_bindgen::to_value(&e).unwrap())?,
         ))
     }
@@ -356,7 +378,7 @@ impl ThirdPartyBlock {
 
     /// Serializes to URL safe base 64 data
     #[wasm_bindgen(js_name = toBase64)]
-    pub fn to_base64(self) -> Result<String, JsValue> {
+    pub fn to_base64(&self) -> Result<String, JsValue> {
         self.0
             .serialize_base64()
             .map_err(|e| serde_wasm_bindgen::to_value(&e).unwrap())

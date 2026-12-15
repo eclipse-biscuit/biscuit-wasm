@@ -10,6 +10,8 @@ import {
   PrivateKey,
   PublicKey,
   SignatureAlgorithm,
+  ThirdPartyBlock,
+  ThirdPartyRequest,
 } from "@biscuit-auth/biscuit-wasm";
 import { test } from "tape";
 // necessary for esm support, see https://docs.rs/getrandom/latest/getrandom/#nodejs-es-module-support
@@ -375,6 +377,48 @@ test("third-party blocks", function (t) {
 
   let r2 = rule`g($group) <- group($group) trusting authority`;
   t.equal(auth.query(r2).length, 0, "correct number of query results");
+  t.end();
+});
+
+test("third-party blocks serialization", function (t) {
+  let root = new PrivateKey();
+  let thirdPartyPk = new PrivateKey();
+
+  let token = biscuit`
+    user("1234");
+    check if group("admin") trusting ${thirdPartyPk.getPublicKey()};
+  `.build(root);
+
+  let requestB64 = token.getThirdPartyRequest().toBase64();
+  let thirdPartyBlock = ThirdPartyRequest.fromBase64(requestB64).createBlock(
+    thirdPartyPk,
+    block`group("admin");`
+  );
+  let request = ThirdPartyRequest.fromBase64(requestB64);
+  request.createBlock(thirdPartyPk, block`group("admin");`);
+
+  let blockB64 = thirdPartyBlock.toBase64();
+  let withBlock = token.appendThirdPartyBlock(
+    thirdPartyPk.getPublicKey(),
+    ThirdPartyBlock.fromBase64(blockB64)
+  );
+  let auth = authorizer`allow if user("1234")`.buildAuthenticated(withBlock);
+  t.equal(auth.authorize(), 0, "authorization succeeded");
+
+  t.deepEqual(
+    withBlock.getExternalPublicKeys().map((k) => k?.toString()),
+    [undefined, thirdPartyPk.getPublicKey().toString()],
+    "external public keys"
+  );
+
+  t.throws(
+    () =>
+      token.appendThirdPartyBlock(
+        new PrivateKey().getPublicKey(),
+        ThirdPartyBlock.fromBase64(blockB64)
+      ),
+    "unexpected external key is rejected"
+  );
   t.end();
 });
 
