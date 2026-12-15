@@ -13,10 +13,12 @@ use wasm_bindgen::{convert::TryFromJsValue, prelude::*};
 mod authorizer;
 mod builder;
 mod crypto;
+mod unverified;
 
 pub use authorizer::*;
 pub use builder::*;
 pub use crypto::*;
+pub use unverified::*;
 
 #[global_allocator]
 static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;

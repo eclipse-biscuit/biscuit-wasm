@@ -1,6 +1,7 @@
 # `0.7.1`
 
 - Fix incomplete support for third party blocks
+- Add `UnverifiedBiscuit`, to attenuate and serialize a token without its root public key
 
 # `0.7.0`
 

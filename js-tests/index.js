@@ -12,6 +12,7 @@ import {
   SignatureAlgorithm,
   ThirdPartyBlock,
   ThirdPartyRequest,
+  UnverifiedBiscuit,
 } from "@biscuit-auth/biscuit-wasm";
 import { test } from "tape";
 // necessary for esm support, see https://docs.rs/getrandom/latest/getrandom/#nodejs-es-module-support
@@ -418,6 +419,114 @@ test("third-party blocks serialization", function (t) {
         ThirdPartyBlock.fromBase64(blockB64)
       ),
     "unexpected external key is rejected"
+  );
+  t.end();
+});
+
+test("unverified biscuit", function (t) {
+  let root = new PrivateKey();
+  let other = new PrivateKey();
+  let builder = biscuit`user("1234");`;
+  builder.setRootKeyId(12);
+  let token = builder.build(root);
+
+  let unverified = UnverifiedBiscuit.fromBase64(token.toBase64());
+  t.equal(unverified.getRootKeyId(), 12, "root key id");
+  t.equal(unverified.countBlocks(), 1, "block count");
+  t.equal(
+    unverified.getBlockSource(0),
+    token.getBlockSource(0),
+    "block source"
+  );
+  t.deepEqual(
+    unverified.getRevocationIdentifiers(),
+    token.getRevocationIdentifiers(),
+    "revocation identifiers"
+  );
+
+  let attenuated = UnverifiedBiscuit.fromBytes(
+    unverified.appendBlock(block`check if user($u);`).toBytes()
+  );
+  t.equal(attenuated.countBlocks(), 2, "attenuated block count");
+
+  let verified = attenuated.verify(root.getPublicKey());
+  t.equal(verified.countBlocks(), 2, "verified block count");
+  t.throws(
+    () => attenuated.verify(other.getPublicKey()),
+    "verification with the wrong root key fails"
+  );
+
+  let provided = attenuated.verifyWithProvider((kid) => {
+    t.equal(kid, 12, "provider gets the root key id");
+    return root.getPublicKey();
+  });
+  t.equal(provided.toBase64(), verified.toBase64(), "verify with provider");
+
+  let sealed = attenuated.sealToken();
+  t.throws(
+    () => sealed.appendBlock(block`check if true;`),
+    "sealed token cannot be attenuated"
+  );
+  t.equal(
+    sealed.verify(root.getPublicKey()).countBlocks(),
+    2,
+    "sealed token can be verified"
+  );
+
+  t.equal(
+    UnverifiedBiscuit.fromBase64WithLimits(token.toBase64(), {}).countBlocks(),
+    1,
+    "empty limits allow everything"
+  );
+  t.throws(
+    () =>
+      UnverifiedBiscuit.fromBytesWithLimits(attenuated.toBytes(), {
+        max_blocks: 1,
+      }),
+    "limits are applied"
+  );
+  t.end();
+});
+
+test("unverified biscuit third-party blocks", function (t) {
+  let root = new PrivateKey();
+  let thirdPartyPk = new PrivateKey();
+  let token = biscuit`
+    user("1234");
+    check if group("admin") trusting ${thirdPartyPk.getPublicKey()};
+  `.build(root);
+
+  let unverified = UnverifiedBiscuit.fromBase64(token.toBase64());
+  let blockB64 = ThirdPartyRequest.fromBase64(
+    unverified.getThirdPartyRequest().toBase64()
+  )
+    .createBlock(thirdPartyPk, block`group("admin");`)
+    .toBase64();
+
+  let withBlock = unverified.appendThirdPartyBlock(
+    ThirdPartyBlock.fromBase64(blockB64)
+  );
+  t.equal(
+    withBlock.getBlockExternalKey(1).toString(),
+    thirdPartyPk.getPublicKey().toString(),
+    "third party block external key"
+  );
+  t.deepEqual(
+    withBlock.getExternalPublicKeys().map((k) => k?.toString()),
+    [undefined, thirdPartyPk.getPublicKey().toString()],
+    "external public keys"
+  );
+
+  let verified = withBlock.verify(root.getPublicKey());
+  let auth = authorizer`allow if user("1234")`.buildAuthenticated(verified);
+  t.equal(auth.authorize(), 0, "authorization succeeded");
+
+  let other = UnverifiedBiscuit.fromBase64(
+    biscuit`user("5678");`.build(root).toBase64()
+  );
+  t.throws(
+    () => other.appendThirdPartyBlock(ThirdPartyBlock.fromBase64(blockB64)),
+    "block created for another token is rejected"
   );
   t.end();
 });
