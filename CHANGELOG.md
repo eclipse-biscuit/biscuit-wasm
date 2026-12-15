@@ -1,3 +1,21 @@
+# `0.7.1`
+
+- Fix incomplete support for third party blocks
+- Add `UnverifiedBiscuit`, to attenuate and serialize a token without its root public key
+- Root key provider functions can return the same `PublicKey` several times, and a provider that throws or returns no valid key raises an `unknown_public_key` error instead of crashing
+- Fix TypeScript definitions for the express middleware: the `AuthorizerBuilder` type alias clashed with the `AuthorizerBuilder` class, and is renamed to `MakeAuthorizer`. Options with a default value are optional
+- Root key provider parameters are typed as `RootKeyProvider`
+
+# `0.7.0`
+
+- Bump biscuit-auth to `7.0.0`
+- Add support for `max_steps` runtime limitation
+- Add support for secp384r1 keys (`SignatureAlgorithm.Secp384r1`)
+- BREAKING remove `KeyPair` and use `PrivateKey` directly instead
+- BREAKING errors thrown from JS use the new biscuit-auth JSON encoding: variant names are
+  `snake_case`, enums with data are adjacently tagged (`{ type: "failed_logic", value: { ... } }`)
+  and enums without data are plain strings (`{ type: "format", value: { type: "token_limit", value: "too_many_blocks" } }`)
+
 # `0.6.0`
 
 - Bump biscuit-auth to `6.0.0` (#51, #54) (Geoffroy Couprie, Tomáš Čarnecký)

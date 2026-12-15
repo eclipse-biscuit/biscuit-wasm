@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --experimental-wasm-modules index.js",
     "test": "node --experimental-wasm-modules index.js && node sync.js"
+    "typecheck": "tsc"
   },
   "author": "",
   "license": "MIT",
@@ -17,7 +18,7 @@
   "devDependencies": {
     "@wasm-tool/wasm-pack-plugin": "1.0.1",
     "nodemon": "^2.0.22",
-    "typescript": "^5.0.3",
+    "typescript": "^5.9.3",
     "typescript-language-server": "^3.3.1",
     "webpack": "^5.76.3",
     "webpack-cli": "^5.0.1"

@@ -10,41 +10,6 @@ use biscuit_auth::Algorithm;
 use serde::{de::Visitor, Deserialize};
 use wasm_bindgen::{prelude::wasm_bindgen, JsValue};
 
-/// A pair of public and private key
-#[wasm_bindgen]
-pub struct KeyPair(pub(crate) biscuit::KeyPair);
-
-#[wasm_bindgen]
-impl KeyPair {
-    #[wasm_bindgen(constructor)]
-    pub fn new(algorithm: SignatureAlgorithm) -> KeyPair {
-        let mut rng = make_rng();
-
-        KeyPair(biscuit::KeyPair::new_with_rng(algorithm.into(), &mut rng))
-    }
-
-    #[wasm_bindgen(js_name = fromPrivateKey)]
-    pub fn from(key: &PrivateKey) -> Self {
-        KeyPair(biscuit::KeyPair::from(&key.0))
-    }
-
-    #[wasm_bindgen(js_name = getPublicKey)]
-    pub fn public(&self) -> PublicKey {
-        PublicKey(self.0.public())
-    }
-
-    #[wasm_bindgen(js_name = getPrivateKey)]
-    pub fn private(&self) -> PrivateKey {
-        PrivateKey(self.0.private())
-    }
-}
-
-impl Default for KeyPair {
-    fn default() -> Self {
-        Self::new(SignatureAlgorithm::Ed25519)
-    }
-}
-
 /// Public key
 #[wasm_bindgen]
 pub struct PublicKey(pub(crate) biscuit::PublicKey);
@@ -132,30 +97,35 @@ impl Visitor<'_> for PublicKeyVisitor {
     where
         E: serde::de::Error,
     {
-        match s.strip_prefix("ed25519/") {
-            Some(s) => match biscuit::PublicKey::from_bytes_hex(s, Algorithm::Ed25519) {
-                Ok(pk) => Ok(PublicKey(pk)),
-                Err(e) => Err(E::custom(format!("could not parse public key: {}", e))),
-            },
-            None => match s.strip_prefix("secp256r1/") {
-                Some(s) => match biscuit::PublicKey::from_bytes_hex(s, Algorithm::Secp256r1) {
-                    Ok(pk) => Ok(PublicKey(pk)),
-                    Err(e) => Err(E::custom(format!("could not parse public key: {}", e))),
-                },
-                None => Err(E::custom(
-                    "expected a public key of the format `ed25519/<hex>` or `secp256r1/<hex>`"
-                        .to_string(),
-                )),
-            },
-        }
+        s.parse::<biscuit::PublicKey>()
+            .map(PublicKey)
+            .map_err(|e| E::custom(format!("could not parse public key: {}", e)))
     }
 }
 
+/// Private key
 #[wasm_bindgen]
 pub struct PrivateKey(pub(crate) biscuit::PrivateKey);
 
 #[wasm_bindgen]
 impl PrivateKey {
+    /// Generates a new random private key
+    #[wasm_bindgen(constructor)]
+    pub fn new(algorithm: SignatureAlgorithm) -> PrivateKey {
+        let mut rng = make_rng();
+
+        PrivateKey(biscuit::PrivateKey::new_with_rng(
+            algorithm.into(),
+            &mut rng,
+        ))
+    }
+
+    /// Returns the public key corresponding to this private key
+    #[wasm_bindgen(js_name = getPublicKey)]
+    pub fn public(&self) -> PublicKey {
+        PublicKey(self.0.public())
+    }
+
     /// Serializes a private key to raw bytes
     #[wasm_bindgen(js_name = toBytes)]
     pub fn to_bytes(&self, out: &mut [u8]) -> Result<(), JsValue> {
@@ -193,12 +163,19 @@ impl PrivateKey {
     }
 }
 
+impl Default for PrivateKey {
+    fn default() -> Self {
+        Self::new(SignatureAlgorithm::Ed25519)
+    }
+}
+
 #[wasm_bindgen]
 #[derive(Default)]
 pub enum SignatureAlgorithm {
     #[default]
     Ed25519,
     Secp256r1,
+    Secp384r1,
 }
 
 impl From<SignatureAlgorithm> for Algorithm {
@@ -206,12 +183,13 @@ impl From<SignatureAlgorithm> for Algorithm {
         match algorithm {
             SignatureAlgorithm::Ed25519 => Algorithm::Ed25519,
             SignatureAlgorithm::Secp256r1 => Algorithm::Secp256r1,
+            SignatureAlgorithm::Secp384r1 => Algorithm::Secp384r1,
         }
     }
 }
 
 pub(crate) fn make_rng() -> rand::rngs::StdRng {
-    let mut data = [0u8; 8];
-    getrandom::getrandom(&mut data[..]).unwrap();
-    rand::SeedableRng::seed_from_u64(u64::from_le_bytes(data))
+    let mut seed = [0u8; 32];
+    getrandom::fill(&mut seed[..]).unwrap();
+    rand::SeedableRng::from_seed(seed)
 }
