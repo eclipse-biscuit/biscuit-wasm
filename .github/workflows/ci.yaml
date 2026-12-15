@@ -45,6 +45,7 @@ jobs:
           cd js-tests
           npm install
           npm test
+          npm run typecheck
       - name: Run node JS example
         run: |
           cd examples/node

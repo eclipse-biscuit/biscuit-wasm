@@ -94,7 +94,7 @@ impl Biscuit {
     #[wasm_bindgen(js_name = fromBytesWithProvider)]
     pub fn from_bytes_with_provider(
         data: &[u8],
-        provider: &js_sys::Function,
+        #[wasm_bindgen(unchecked_param_type = "RootKeyProvider")] provider: &js_sys::Function,
     ) -> Result<Biscuit, JsValue> {
         Ok(Biscuit(
             biscuit::Biscuit::from(data, KeyProvider::new(provider))
@@ -116,7 +116,7 @@ impl Biscuit {
     #[wasm_bindgen(js_name = fromBase64WithProvider)]
     pub fn from_base64_with_provider(
         data: &str,
-        provider: &js_sys::Function,
+        #[wasm_bindgen(unchecked_param_type = "RootKeyProvider")] provider: &js_sys::Function,
     ) -> Result<Biscuit, JsValue> {
         Ok(Biscuit(
             biscuit::Biscuit::from_base64(data, KeyProvider::new(provider))
@@ -143,7 +143,7 @@ impl Biscuit {
     #[wasm_bindgen(js_name = fromBytesWithProviderAndLimits)]
     pub fn from_bytes_with_provider_and_limits(
         data: &[u8],
-        provider: &js_sys::Function,
+        #[wasm_bindgen(unchecked_param_type = "RootKeyProvider")] provider: &js_sys::Function,
         limits: JsValue,
     ) -> Result<Biscuit, JsValue> {
         let limits = deserialization_limits(limits)?;
@@ -173,7 +173,7 @@ impl Biscuit {
     #[wasm_bindgen(js_name = fromBase64WithProviderAndLimits)]
     pub fn from_base64_with_provider_and_limits(
         data: &str,
-        provider: &js_sys::Function,
+        #[wasm_bindgen(unchecked_param_type = "RootKeyProvider")] provider: &js_sys::Function,
         limits: JsValue,
     ) -> Result<Biscuit, JsValue> {
         let limits = deserialization_limits(limits)?;
@@ -391,6 +391,14 @@ fn deserialization_limits(limits: JsValue) -> Result<biscuit::DeserializationLim
     let limits: serde_json::Value = serde_wasm_bindgen::from_value(limits)?;
     serde_json::from_value(limits).map_err(|e| JsValue::from_str(&e.to_string()))
 }
+
+#[wasm_bindgen(typescript_custom_section)]
+const ROOT_KEY_PROVIDER: &str = r#"
+/**
+ * Function returning the root public key, from the token's root key id (or `null`)
+ */
+export type RootKeyProvider = (rootKeyId: number | null) => PublicKey;
+"#;
 
 struct KeyProvider<'a> {
     f: &'a js_sys::Function,
